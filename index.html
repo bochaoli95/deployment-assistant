@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deployment Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .app {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 800px;
+            height: 80vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .chat-header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .welcome-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .welcome-message h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .welcome-message p {
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .example {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #2196f3;
+        }
+
+        .example code {
+            background: #f5f5f5;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            color: #d63384;
+        }
+
+        .message {
+            margin-bottom: 20px;
+        }
+
+        .message-content {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: #e3f2fd;
+        }
+
+        .message.system .message-avatar {
+            background: #f3e5f5;
+        }
+
+        .message-text {
+            flex: 1;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            line-height: 1.6;
+        }
+
+        .message.user .message-text {
+            background: #e3f2fd;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.system .message-text {
+            background: white;
+            border-bottom-left-radius: 5px;
+        }
+
+        .deploying {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #ff9800;
+            font-weight: 500;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #ff9800;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            color: #333;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            font-weight: 600;
+            color: #4caf50;
+        }
+
+        .success-icon {
+            font-size: 1.2rem;
+        }
+
+        .result-details h4 {
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .deployment-success {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            border: 1px solid #c3e6cb;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+
+        .success-info h4 {
+            color: #155724;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .success-info p {
+            margin: 8px 0;
+            color: #155724;
+            font-size: 1rem;
+        }
+
+        .success-info a {
+            color: #007bff;
+            text-decoration: none;
+            font-weight: 600;
+            word-break: break-all;
+        }
+
+        .success-info a:hover {
+            text-decoration: underline;
+        }
+
+        .result-details {
+            margin-top: 20px;
+        }
+
+        .result-details h4 {
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .result-details pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            overflow-x: auto;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            color: #495057;
+        }
+
+        .error {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #f44336;
+            font-weight: 500;
+        }
+
+        .error-icon {
+            font-size: 1.2rem;
+        }
+
+        .input-form {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+        }
+
+        .message-input:disabled {
+            background: #f8f9fa;
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .send-button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            min-width: 120px;
+        }
+
+        .send-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* 滚动条样式 */
+        .messages-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .messages-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .app {
+                padding: 10px;
+            }
+            
+            .chat-container {
+                height: 90vh;
+                border-radius: 15px;
+            }
+            
+            .chat-header {
+                padding: 20px;
+            }
+            
+            .chat-header h1 {
+                font-size: 2rem;
+            }
+            
+            .messages-container {
+                padding: 15px;
+            }
+            
+            .input-form {
+                padding: 15px;
+            }
+            
+            .input-container {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .send-button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="chat-container">
+            <div class="chat-header">
+                <h1>🚀 Deployment Assistant</h1>
+                <p>Enter GitHub repository URL to start deployment</p>
+            </div>
+            
+            <div class="messages-container" id="messagesContainer">
+                <div class="welcome-message">
+                    <div class="welcome-icon">🤖</div>
+                    <h2>Welcome to Deployment Assistant</h2>
+                    <p>Enter a GitHub repository URL and I'll help you deploy your application quickly</p>
+                    <div class="example">
+                        <strong>Example:</strong>
+                        <code>Deploy this Django application on Azure and a repository link like https://github.com/Arvo-AI/hello_world</code>
+                    </div>
+                </div>
+            </div>
+            
+            <form class="input-form" id="inputForm">
+                <div class="input-container">
+                    <input
+                        type="text"
+                        id="messageInput"
+                        placeholder="Enter GitHub repository URL..."
+                        class="message-input"
+                    />
+                    <button 
+                        type="submit"
+                        id="sendButton"
+                        class="send-button"
+                    >
+                        Send
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const messagesContainer = document.getElementById('messagesContainer');
+        const inputForm = document.getElementById('inputForm');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        let isDeploying = false;
+
+        function addMessage(type, content, options = {}) {
+            const messageId = Date.now();
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.id = `message-${messageId}`;
+
+            const avatar = type === 'user' ? '👤' : '🤖';
+            
+            let messageContent = '';
+            if (type === 'user') {
+                messageContent = `
+                    <div class="message-content">
+                        <div class="message-avatar">${avatar}</div>
+                        <div class="message-text">${content}</div>
+                    </div>
+                `;
+            } else if (options.isDeploying) {
+                messageContent = `
+                    <div class="message-content">
+                        <div class="message-avatar">${avatar}</div>
+                        <div class="message-text">
+                            <div class="deploying">
+                                <div class="spinner"></div>
+                                <span>${content}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (options.isResult) {
+                const result = options.result;
+                const deploymentUrl = result.deployment_url || result.deployment_result?.deployment_url;
+                const duration = result.deployment_result?.total_duration_seconds;
+                const durationMinutes = duration ? Math.floor(duration / 60) : 0;
+                const durationSeconds = duration ? Math.floor(duration % 60) : 0;
+                
+                let resultSummary = '';
+                if (deploymentUrl) {
+                    resultSummary = `
+                        <div class="deployment-success">
+                            <div class="success-info">
+                                <h4>🎉 Deployment Successful!</h4>
+                                <p><strong>Deployment URL:</strong> <a href="${deploymentUrl}" target="_blank" rel="noopener noreferrer">${deploymentUrl}</a></p>
+                                <p><strong>Total Duration:</strong> ${durationMinutes}m ${durationSeconds}s</p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultSummary = `
+                        <div class="deployment-success">
+                            <div class="success-info">
+                                <h4>🎉 Deployment Successful!</h4>
+                                <p><strong>Total Duration:</strong> ${durationMinutes}m ${durationSeconds}s</p>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                messageContent = `
+                    <div class="message-content">
+                        <div class="message-avatar">${avatar}</div>
+                        <div class="message-text">
+                            <div class="result">
+                                <div class="result-header">
+                                    <span class="success-icon">✅</span>
+                                    <span>${content}</span>
+                                </div>
+                                ${resultSummary}
+                                <div class="result-details">
+                                    <h4>Full Deployment Result:</h4>
+                                    <pre>${JSON.stringify(result, null, 2)}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (options.isError) {
+                messageContent = `
+                    <div class="message-content">
+                        <div class="message-avatar">${avatar}</div>
+                        <div class="message-text">
+                            <div class="error">
+                                <span class="error-icon">❌</span>
+                                <span>${content}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            messageDiv.innerHTML = messageContent;
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            return messageId;
+        }
+
+        function removeWelcomeMessage() {
+            const welcomeMessage = messagesContainer.querySelector('.welcome-message');
+            if (welcomeMessage) {
+                welcomeMessage.remove();
+            }
+        }
+
+        async function handleSubmit(e) {
+            e.preventDefault();
+            if (!messageInput.value.trim() || isDeploying) return;
+
+            const userInput = messageInput.value.trim();
+            
+            // 移除欢迎消息
+            removeWelcomeMessage();
+            
+            // 添加用户消息
+            addMessage('user', userInput);
+            
+            // 添加部署中消息
+            const deployingId = addMessage('system', 'Deploying, please wait...', { isDeploying: true });
+            
+            isDeploying = true;
+            messageInput.value = '';
+            sendButton.disabled = true;
+            sendButton.textContent = 'Deploying...';
+
+            try {
+                // 调用部署API
+                const response = await fetch('http://localhost:8080/deploy', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        input: userInput
+                    })
+                });
+
+                const result = await response.json();
+
+                // 移除部署中消息
+                const deployingMessage = document.getElementById(`message-${deployingId}`);
+                if (deployingMessage) {
+                    deployingMessage.remove();
+                }
+
+                // 添加结果消息
+                addMessage('system', 'Deployment completed!', { isResult: true, result: result });
+
+            } catch (error) {
+                // 移除部署中消息
+                const deployingMessage = document.getElementById(`message-${deployingId}`);
+                if (deployingMessage) {
+                    deployingMessage.remove();
+                }
+
+                // 添加错误消息
+                addMessage('system', 'Deployment failed: ' + error.message, { isError: true });
+            } finally {
+                isDeploying = false;
+                sendButton.disabled = false;
+                sendButton.textContent = 'Send';
+            }
+        }
+
+        inputForm.addEventListener('submit', handleSubmit);
+
+        // 输入框变化时更新按钮状态
+        messageInput.addEventListener('input', function() {
+            sendButton.disabled = !this.value.trim() || isDeploying;
+        });
+    </script>
+</body>
+</html>
